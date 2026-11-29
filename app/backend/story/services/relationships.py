@@ -1,7 +1,7 @@
 """Relationship evolution from scene analysis (v1.3): evaluated after every reply, changed only with evidence.
 
 Policy (``relationship_mode`` setting):
-- ``auto_conservative`` (default): small (|delta| <= 3), minor-impact, confident (>= 0.7) changes whose evidence quote is
+- ``auto_conservative`` (default): small (|delta| <= 5), minor-impact, confident (>= 0.7) changes whose evidence quote is
   found in the reply are applied at once and recorded as automatic; anything larger, major or less certain goes to the
   existing review queue (state proposals); below 0.5 confidence it is dropped.
 - ``review``: everything goes to the review queue. ``off``: nothing is evaluated or applied, and what exists is left alone.
@@ -23,7 +23,7 @@ from . import state_service, story_tree
 from .entities import EntityIndex
 
 MODES = ("auto_conservative", "review", "off")
-AUTO_MAX_DELTA = 3
+AUTO_MAX_DELTA = 5  # v0.7.8 (Kurio: bonds grew 1 or 2 points at a time, far too slowly): was 3
 MAJOR_MAX_DELTA = 10
 AUTO_MIN_CONFIDENCE = 0.7
 DROP_BELOW_CONFIDENCE = 0.5
@@ -38,9 +38,10 @@ CORE_AXES = ["trust", "affection", "respect", "familiarity", "rivalry", "fear"]
 # hidden constants: multipliers apply to the analysis' proposed delta *after* validation; a major negative event is
 # never softened (serious consequences stay possible in every mode); tier thresholds scale with ``tier_scale``.
 DIFFICULTY: dict[str, dict[str, float]] = {
-    "relaxed": {"positive": 1.5, "minor_negative": 0.5, "major_negative": 1.0, "tier_scale": 0.75},
-    "normal": {"positive": 1.0, "minor_negative": 1.0, "major_negative": 1.0, "tier_scale": 1.0},
-    "strict": {"positive": 0.6, "minor_negative": 1.0, "major_negative": 1.0, "tier_scale": 1.35},
+    # v0.7.8: positive moments count twice as much as before in every mode (Normal: ×1 → ×2)
+    "relaxed": {"positive": 3.0, "minor_negative": 0.5, "major_negative": 1.0, "tier_scale": 0.75},
+    "normal": {"positive": 2.0, "minor_negative": 1.0, "major_negative": 1.0, "tier_scale": 1.0},
+    "strict": {"positive": 1.2, "minor_negative": 1.0, "major_negative": 1.0, "tier_scale": 1.35},
 }
 DEFAULT_DIFFICULTY = "normal"
 # derived stage from the bond score = trust + affection + (respect + familiarity) / 2, thresholds × tier_scale

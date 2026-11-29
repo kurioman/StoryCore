@@ -20,7 +20,7 @@ under the reply, as a reminder and as a safety net: a line can be cancelled or c
 a 12B local model writes them reliably, and they cost fewer tokens. When the block is there, the separate scene
 analysis request is not sent any more (services: main.after_generation).
 
-Checks: unknown names are ignored, HP and mana stay between 0 and their maximum, a relationship moves by at most 2 per
+Checks: unknown names are ignored, HP and mana stay between 0 and their maximum, a relationship moves by at most 5 per
 axis and per reply (more becomes a proposal to review, as with the scene analysis), and everything from one reply is
 undone when that reply is regenerated or the player cancels the line.
 """
@@ -44,7 +44,7 @@ CLOSE_TAG = re.compile(r"<\s*/\s*info\s*>", re.I)
 LOOSE_BLOCK = re.compile(r"\n\s*(?:\*\*)?\[?\s*info(?:\s+table)?\s*\]?(?:\*\*)?\s*:?\s*\n((?:[ \t]*[-*•]?[ \t]*[^\n:]{1,40}:[^\n]*\n?)+)\s*$",
                          re.I)
 MAX_LINES = 20
-REL_MAX = 2  # per axis and per reply; more becomes a proposal
+REL_MAX = 5  # per axis and per reply; more becomes a proposal (v0.7.8: was 2, relationships grew too slowly)
 AXES = {"trust": "trust", "affection": "affection", "respect": "respect", "familiarity": "familiarity",
         "rivalry": "rivalry", "fear": "fear", "confiance": "trust", "affinité": "affection", "affinite": "affection",
         "respect ": "respect", "familiarité": "familiarity", "rivalité": "rivalry", "peur": "fear"}
@@ -63,7 +63,7 @@ INSTRUCTION = (
     "time: <morning, noon, afternoon, evening, night or HH:MM, if it changed>\n"
     "days: +1 <only when a new day starts>\n"
     "present: <names of everyone here now, if it changed>\n"
-    "<Name>: <trust|affection|respect|familiarity|rivalry|fear> <+1 or -1, at most ±2> (<short reason>)  "
+    "<Name>: <trust|affection|respect|familiarity|rivalry|fear> <+1 to +3 for an ordinary moment, up to ±5 for a strong one> (<short reason>)  "
     "<how that character now regards {name}>\n"
     "hp: <-10 or +5>   mana: <-15>   condition: <+bruised or -bruised>   item: <+healing potion or -healing potion>\n"
     "mood: <Name> <1 neutral|2 happy|3 sad|4 angry|5 disgust|6 love/shy>, ...\n"

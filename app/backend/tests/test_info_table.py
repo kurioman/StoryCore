@@ -54,12 +54,12 @@ class ApplyTest(AppTestCase):
         with self.ctx.db.session() as s:
             st = s.get(Story, sid)
             m = s.get(Message, r["assistant_message_id"])
-            info = info_table.apply(s, st, m, block="Lilia: trust +1 (shared a joke)\nLilia: fear +5 (saw the duel)\n"
+            info = info_table.apply(s, st, m, block="Lilia: trust +1 (shared a joke)\nLilia: fear +7 (saw the duel)\n"
                                                      "Nobody: trust +1\nhp: -500\ncondition: +bruised\n"
                                                      "place: dining hall\npresent: Lilia\nfact: Lilia snores")
             by = {l["label"].split(" (")[0]: l for l in info["lines"]}
             self.assertEqual(by["Lilia Valenheart: trust +1"]["status"], "applied", info["lines"])
-            self.assertEqual(by["Lilia Valenheart: fear +5"]["status"], "proposed")
+            self.assertEqual(by["Lilia Valenheart: fear +7"]["status"], "proposed")
             self.assertEqual([l for l in info["lines"] if "Nobody" in l["label"]][0]["status"], "dropped")
             hp = next(x for x in state_service.current(s, st.active_branch_id).state_json["stats"] if x["label"] == "HP")
             self.assertEqual(hp["value"], 0)  # kept between 0 and the maximum

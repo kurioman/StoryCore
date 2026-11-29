@@ -78,7 +78,7 @@ RELATIONSHIP_RULE = """- relationship_changes: only when THIS reply clearly chan
   trust by default): trust = reliability/safety; affection = warmth (not romance); respect = esteem for competence or
   integrity; familiarity = knowing each other better through real time together; rivalry = competitive tension; fear =
   feeling threatened. Courtesy, routine answers, small talk, following instructions: no change; a misunderstanding: none
-  or -1. Ordinary moments: delta -3..3, "minor"; up to 10 only for a major event (confession, betrayal, rescue, cruelty,
+  or -1. Ordinary moments: delta -5..5, "minor"; up to 10 only for a major event (confession, betrayal, rescue, cruelty,
   humiliation, reconciliation), "major". Feelings can diverge (betrayal: trust falls, affection may stay). Neutral: [].
 """
 
