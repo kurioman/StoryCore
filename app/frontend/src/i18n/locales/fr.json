@@ -2468,5 +2468,10 @@
  "hide": "masquer",
  "show (narrator only)": "afficher (narrateur seulement)",
  "— to fill in —": "— à remplir —",
- "“{{v0}}” is never changed: your changes go into a copy of the whole pack (portraits included), under a new name. The original stays as the backup, and the stories played in it keep it.": "« {{v0}} » n'est jamais modifié : vos changements vont dans une copie du pack entier (portraits compris), sous un nouveau nom. L'original reste comme sauvegarde, et les histoires jouées dedans le gardent."
+ "“{{v0}}” is never changed: your changes go into a copy of the whole pack (portraits included), under a new name. The original stays as the backup, and the stories played in it keep it.": "« {{v0}} » n'est jamais modifié : vos changements vont dans une copie du pack entier (portraits compris), sous un nouveau nom. L'original reste comme sauvegarde, et les histoires jouées dedans le gardent.",
+ "Accept a change to apply it, or reject it. Nothing waiting here changes the story on its own.": "Acceptez un changement pour l'appliquer, ou refusez-le. Rien de ce qui attend ici ne modifie l'histoire tout seul.",
+ "Accept or reject this change": "Accepter ou refuser ce changement",
+ "Asks the model for the rest of this reply; only the new words are billed": "Demande au modèle la suite de cette réponse ; seuls les nouveaux mots sont facturés",
+ "Changes to review": "Changements à valider",
+ "Continue the reply": "Continuer la réponse"
 }

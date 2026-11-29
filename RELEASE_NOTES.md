@@ -3,7 +3,23 @@
 StoryCore is the new name of Lumencia Story Desk. It is now a multi-story engine: every world is a lore pack in the
 `Lorepack` folder, loaded automatically at start.
 
-## Next version (after 0.7.6)
+## Next version (after 0.7.7): Kurio's phone test of 29/11/2026
+
+- **Long replies are no longer cut short on hosted models.** The "Max output tokens" of a model profile now decides
+  (30,000 by default for new hosted profiles and new stories). The story's target length (short, medium, long) stays an
+  instruction to the model but is no longer a hard ceiling there: it cut DeepSeek replies at 590 tokens, all of them spent
+  on hidden reasoning when Thinking was on. Local models keep their ceiling (it stops small models from looping).
+- **Continue the reply.** A reply cut off by the output limit or a lost connection shows a **Continue the reply** button
+  beside Retry: the model writes the rest after the text already kept, instead of writing everything again.
+- **A deleted story leaves the list at once** (it stayed until the app was restarted).
+- **A story that has only its opening opens at the top of the text**, not at its end.
+- **"awaiting your review" can be touched**: it opens the changes to review, with Accept and Reject.
+- **Relationships grow faster.** A reply may move a relationship by up to 5 points automatically (2 before), and positive
+  moments count twice as much in every difficulty (Normal: ×2). Bigger changes still wait for your review.
+- **Portraits on a phone**: a touched portrait fills the screen, turned to landscape when the picture is wide (it came out
+  smaller than in the text).
+
+## Version 0.7.7 (after 0.7.6)
 
 - **Your actions are attempts.** What you write is what your character tries to do, not a fact. The narrator judges it
   against your rank and abilities, the other characters' strength and the situation, then tells how it really goes, in

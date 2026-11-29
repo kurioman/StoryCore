@@ -217,3 +217,17 @@ Priorité générale : pouvoir jouer dans de bonnes conditions avant tout le res
 ## Ce que je te demande maintenant
 (à compléter) — reste du 19/11 : les petits restes du point 6 (option « réponses courtes » mise en avant, chapitre
 fermé après un changement de lieu ou un saut dans le temps, narrateur de démonstration, code lisible).
+
+## Retour du test sur téléphone (29/11/2026), un commit par étape
+1. Longueur : en ligne, `runtime.story_params` prend le plus grand entre le Max output tokens du profil et celui de
+   l'histoire, sans le plafond de longueur visée (gardé en local). `HOSTED_MAX_OUTPUT_TOKENS = 30000` (profils en ligne
+   et nouvelles histoires). Cause du bug : 440 (Moyen, Cinématique) + 150 (bloc info) = 590, mangés par le « Thinking ».
+2. « Continuer la réponse » : `turns.resume`, `POST /stories/{sid}/messages/{mid}/continue` (dernière réponse `partial`
+   seulement), texte gardé renvoyé au modèle + `CONTINUE_NOTE`, la suite s'ajoute (`runtime._join`, coût et balises
+   additionnés). Test `test_continue_reply`.
+3. Histoire supprimée : `db.commit()` avant la réponse + retrait immédiat du cache (`Sidebar.jsx`).
+4. Défilement : une histoire sans message du joueur s'ouvre en haut (`StoryPage.AutoScroll`).
+5. « awaiting your review » ouvre `ProposalsSection` dans une fenêtre (`transcript.RelationshipChanges`).
+6. Relations : `REL_MAX` et `AUTO_MAX_DELTA` à 5, gains positifs ×2 (`relationships.DIFFICULTY`), consignes à jour.
+7. Téléphone : `PhoneImageViewer` (plein écran, tourné si l'image est large).
+164 tests au total. Pas encore vérifié sur le vrai téléphone.
