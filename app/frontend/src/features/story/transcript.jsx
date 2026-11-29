@@ -1,6 +1,7 @@
 // Reconstructed from the StoryCore v1.7.0 compiled bundle (see DEVONLY/13_FRONTEND_SOURCE.md).
 import { EXPRESSIONS, useSettings, useCommands } from "@/api/queries";
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiPatch, errorMessage, apiDelete, apiPost, apiGet } from "@/api/legacy";
 import * as Icon from "lucide-react";
@@ -80,6 +81,51 @@ function GenerationNotice({ status, error, cost, busy, onRetry, onContinue }) {
   );
 }
 
+// v0.7.8 (Kurio's phone test: a touched portrait came out smaller than in the text): on a phone the picture fills the whole
+// screen; a landscape picture is turned a quarter so it uses the screen's length (turn the phone to see it straight).
+// A touch anywhere, the close button or the Back key closes it.
+function PhoneImageViewer({ assetId, name, caption, onClose }) {
+  let [wide, setWide] = React.useState(null);
+  React.useEffect(() => {
+    let k = (e) => e.key === `Escape` && onClose();
+    window.addEventListener(`keydown`, k);
+    return () => window.removeEventListener(`keydown`, k);
+  }, [onClose]);
+  let img = (
+    <img
+      src={`/api/assets/${assetId}/image?variant=full`}
+      alt={name}
+      onLoad={(e) => setWide(e.currentTarget.naturalWidth > e.currentTarget.naturalHeight)}
+      className="size-full object-contain"
+    />
+  );
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={caption ? `${name} · ${caption}` : name}
+      className="fixed inset-0 z-[200] flex items-center justify-center overflow-hidden bg-black/95"
+      onClick={onClose}
+    >
+      {wide ? (
+        <div style={{ width: `100dvh`, height: `100dvw`, transform: `rotate(90deg)`, flex: `none` }}>{img}</div>
+      ) : (
+        <div className={cn(`size-full`, wide === null && `opacity-0`)}>{img}</div>
+      )}
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label={msg("Close")}
+        className="absolute right-3 top-3 flex size-10 items-center justify-center rounded-full bg-black/60 text-white"
+        style={{ marginTop: `env(safe-area-inset-top)` }}
+      >
+        <Icon.X className="size-5" />
+      </button>
+    </div>,
+    document.body,
+  );
+}
+
 function speakerColorIndex(e) {
   let t = 0;
   for (let n = 0; n < e.length; n++) t = (t * 31 + e.charCodeAt(n)) >>> 0;
@@ -107,11 +153,7 @@ function BeatPortrait({ b }) {
           {b.name}
           {t?.short ? ` · ${t.short}` : ``}
         </figcaption>
-        {zoom && (
-          <Modal open onOpenChange={(o) => !o && setZoom(false)} title={b.name} description={t?.short} size="md">
-            <Portrait assetId={b.asset_id} name={b.name} variant="full" rounded="rounded-lg" className="mx-auto max-h-[70dvh] w-full object-contain" />
-          </Modal>
-        )}
+        {zoom && <PhoneImageViewer assetId={b.asset_id} name={b.name} caption={t?.short} onClose={() => setZoom(false)} />}
       </figure>
     );
   return (
