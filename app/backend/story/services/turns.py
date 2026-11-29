@@ -31,7 +31,7 @@ def _ensure_idle(ctx: AppContext, branch: MessageBranch) -> None:
 
 
 def _start_generation(ctx: AppContext, db: Session, story: Story, branch: MessageBranch, placeholder: Message,
-                      extra_instruction: str | None = None) -> dict[str, Any] | None:
+                      extra_instruction: str | None = None, resume: dict[str, Any] | None = None) -> dict[str, Any] | None:
     """Commit first, then build context and start the provider job.
 
     The player's turn and the reply placeholder are durable before anything that can fail (context build, provider
@@ -71,11 +71,16 @@ def _start_generation(ctx: AppContext, db: Session, story: Story, branch: Messag
         db.rollback()
         log.exception("could not start generation for message %s", placeholder.id)
         ph = db.get(Message, placeholder.id)
-        ph.status = "failed"
         from .usage import BudgetReached
-        ph.generation_metadata_json = {"error": e.to_dict() if isinstance(e, BudgetReached) else {
+        err = e.to_dict() if isinstance(e, BudgetReached) else {
             "category": "start_failed", "message": "The reply could not be started; your message is saved. Retry when ready.",
-            "details": f"{type(e).__name__}: {str(e)[:300]}"}}
+            "details": f"{type(e).__name__}: {str(e)[:300]}"}
+        if resume is not None:  # v0.7.8: a reply that could not be continued keeps its text and what it had
+            ph.status = "partial"
+            ph.generation_metadata_json = {**resume["metadata"], "error": err}
+        else:
+            ph.status = "failed"
+            ph.generation_metadata_json = {"error": err}
         db.commit()
         return None
     placeholder.generation_metadata_json = {
@@ -84,8 +89,9 @@ def _start_generation(ctx: AppContext, db: Session, story: Story, branch: Messag
         "model_profile_id": resolved.profile.id, "started_at": now_iso(), "context": built.manifest,
         "params": resolved.adapter.filter_params(resolved.params),
         **({"immersive": immersive_meta} if immersive_meta else {}),
+        **({"continued": resume["continued"]} if resume is not None else {}),
     }
-    if placeholder.kind == "story":
+    if placeholder.kind == "story" and resume is None:
         # v1.5.1: one chronology header per reply — the last validated scene while it streams, refined by its analysis
         from . import chrono
         chrono.record_current(db, placeholder, branch, "before_reply")
@@ -112,8 +118,14 @@ def _start_generation(ctx: AppContext, db: Session, story: Story, branch: Messag
             resolved.extra_max_tokens = 150
     except Exception:
         log.exception("info table unavailable for message %s", placeholder.id)
-    ctx.generations.start(placeholder, resolved, built.system, built.messages, marker_filter=marker_filter, live=live,
-                          story_check=story_check, info=info)
+    messages = built.messages
+    if resume is not None:  # v0.7.8: the text written so far, then a note asking for the rest of it
+        from ..providers.base import ChatMessage
+        messages = [*messages, ChatMessage("assistant", resume["text"]), ChatMessage("user", CONTINUE_NOTE)]
+        story_check = None
+    ctx.generations.start(placeholder, resolved, built.system, messages, marker_filter=marker_filter, live=live,
+                          story_check=story_check, info=info, prefix=resume["text"] if resume else "",
+                          earlier=resume["earlier"] if resume else None)
     return built.manifest
 
 
@@ -221,6 +233,41 @@ def regenerate(ctx: AppContext, db: Session, story_id: str, message_id: str) -> 
     manifest = _start_generation(ctx, db, story, target_branch, placeholder)
     return {"assistant_message_id": placeholder.id, "branch_id": target_branch.id, "created_branch_id": created_branch,
             "context": manifest}
+
+
+CONTINUE_NOTE = ("<narrator-note>Your last reply was cut off before its end. Continue it from the exact point where it "
+                 "stopped, even in the middle of a sentence or a word. Do not repeat, rewrite or summarise anything already "
+                 "written and do not start over: write only what comes next, then end the reply as usual.</narrator-note>")
+# what a continued reply keeps from its first part (the new part's tags and costs are added to these)
+KEPT_ON_RESUME = ("portrait_tags_raw", "live_speakers", "music_tags", "event_tags", "choice_tags")
+
+
+def resume(ctx: AppContext, db: Session, story_id: str, message_id: str) -> dict[str, Any]:
+    """v0.7.8 (Kurio's phone test): finish a reply that was cut off (output limit, lost connection) instead of writing it
+    again. The text kept so far stays; the model gets it back as its own turn with a note asking for the rest, and the new
+    words are appended to the same message. Only the last reply of the branch can be continued."""
+    story = story_tree.get_story(db, story_id)
+    branch = story_tree.get_branch(db, story)
+    _ensure_idle(ctx, branch)
+    m = db.get(Message, message_id)
+    if m is None or m.story_id != story.id:
+        raise TurnError("Message not found.", 404)
+    if m.role != "assistant" or m.status != "partial" or not (m.content or "").strip():
+        raise TurnError("Only a reply that was cut off can be continued.")
+    if story_tree.has_children(db, m.id) or branch.head_message_id != m.id:
+        raise TurnError("Only the last reply of the story can be continued.")
+    ctx.resolve(db, ctx.story_profile_id(db, story))
+    prev = dict(m.generation_metadata_json or {})
+    cost = prev.get("spent_cost", (prev.get("usage") or {}).get("cost")) or 0
+    times = int((prev.get("continued") or {}).get("times") or 0) + 1
+    earlier = {k: prev[k] for k in KEPT_ON_RESUME if prev.get(k)}
+    if cost:
+        earlier["spent_cost"] = float(cost)
+    m.status = "streaming"
+    _start_generation(ctx, db, story, branch, m, resume={
+        "text": m.content, "earlier": earlier, "metadata": prev,
+        "continued": {"times": times, "from_chars": len(m.content)}})
+    return {"assistant_message_id": m.id, "branch_id": branch.id}
 
 
 def branch_from(db: Session, story_id: str, message_id: str, label: str | None = None) -> MessageBranch:

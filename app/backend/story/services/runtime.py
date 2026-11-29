@@ -178,10 +178,24 @@ class GenerationJob:
     # "[The player's turn]" or the player's action told again) is asked for once more instead of being kept
     story_check: dict[str, Any] | None = None
     info_filter: Any = None  # phase 2 (step 4): takes the narrator's <info> block out of the story (services/info_table.py)
+    # v0.7.8 a continued reply: what its first part recorded (tags, cost), merged with what the new part adds
+    earlier: dict[str, Any] | None = None
 
     def publish(self, event: dict[str, Any]) -> None:
         for q in list(self.subscribers):
             q.put_nowait(event)
+
+
+def _join(before: str, piece: str) -> str:
+    """v0.7.8: the first words of a continued reply. A model often starts again with a space or a line break, or repeats
+    straight after the last character; add one space between two words that would otherwise run together."""
+    if not before or not piece:
+        return piece
+    if before[-1].isspace() or piece[0].isspace():
+        return piece
+    if piece[0].isalnum() and (before[-1].isalnum() or before[-1] in ".,;:!?\"»”)—…*_"):
+        return " " + piece  # a cut in the middle of a word is rarer than one between two words
+    return piece
 
 
 def diagnostics(r: Resolved, job: GenerationJob, params: dict[str, Any], first_text: float | None, duration: float) -> dict[str, Any]:
@@ -213,11 +227,15 @@ class GenerationManager:
 
     def start(self, message: Message, resolved: Resolved, system: str, messages: list[ChatMessage],
               marker_filter: Any = None, live: Any = None, story_check: dict[str, Any] | None = None,
-              info: bool = False) -> GenerationJob:
+              info: bool = False, prefix: str = "", earlier: dict[str, Any] | None = None) -> GenerationJob:
         from .portrait_tags import TagFilter
         job = GenerationJob(message.id, message.story_id, message.branch_id, marker_filter=marker_filter,
                             tag_filter=TagFilter(), live=live if marker_filter is None else None,
-                            story_check=story_check if marker_filter is None else None)
+                            story_check=story_check if marker_filter is None else None, earlier=earlier)
+        if prefix:  # v0.7.8 continuing a cut reply: the new words follow the text kept so far (tag positions too)
+            job.text = prefix
+            job.tag_filter.clean = prefix
+            job.tag_filter._at_line_start = prefix.endswith("\n")
         if info:
             from .info_table import InfoFilter
             job.info_filter = InfoFilter()
@@ -278,6 +296,10 @@ class GenerationManager:
                         piece = job.marker_filter.feed(piece)
                         if not piece:
                             continue
+                    if first_text is None and job.earlier is not None:
+                        piece = _join(job.text, piece)
+                        if job.tag_filter is not None:
+                            job.tag_filter.clean = job.text + piece
                     first_text = first_text or time.monotonic() - started
                     job.text += piece
                     job.publish({"type": "delta", "text": piece})
@@ -333,6 +355,8 @@ class GenerationManager:
         if meta.get("spent_cost"):
             from .usage import add_spend_ctx
             await asyncio.to_thread(add_spend_ctx, self.ctx, meta["spent_cost"])  # v0.6.2: this month's spending
+        if job.earlier and job.earlier.get("spent_cost"):  # v0.7.8: a continued reply costs both of its parts
+            meta["spent_cost"] = round(float(job.earlier["spent_cost"]) + float(meta.get("spent_cost") or 0), 8)
         meta["diagnostics"] = diagnostics(r, job, params, first_text, meta["duration_s"])
         if job.tag_filter is not None and job.tag_filter.tags:
             meta["portrait_tags_raw"] = job.tag_filter.found()  # resolved to characters by portrait_tags.apply
@@ -344,6 +368,9 @@ class GenerationManager:
             meta["event_tags"] = job.tag_filter.events  # v0.6 planned events played in this reply (services/story_events.py)
         if job.tag_filter is not None and job.tag_filter.choices:
             meta["choice_tags"] = job.tag_filter.choices
+        for k, v in (job.earlier or {}).items():  # v0.7.8: the first part's tags come first
+            if k != "spent_cost" and isinstance(v, list):
+                meta[k] = v + [x for x in meta.get(k) or [] if x not in v]
         if job.info_filter is not None:
             block = job.info_filter.block
             if block is None and job.text:

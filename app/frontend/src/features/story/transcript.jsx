@@ -15,7 +15,7 @@ import { usePhoneLayout } from "@/lib/layout";
 import { friendlyError, TechnicalDetails } from "@/lib/errors";
 
 // v0.7.7 "clear errors": a stopped, incomplete or failed reply, said in plain words with the button that helps
-function GenerationNotice({ status, error, cost, busy, onRetry }) {
+function GenerationNotice({ status, error, cost, busy, onRetry, onContinue }) {
   const failed = status === `failed` || error?.category === `budget`;
   const f = failed ? (friendlyError(error) ?? { title: msg("Generation failed."), text: ``, action: `retry`, technical: `` }) : null;
   return (
@@ -56,6 +56,17 @@ function GenerationNotice({ status, error, cost, busy, onRetry }) {
         {f?.action === `providers` && (
           <Button size="sm" variant="ghost" onClick={() => (window.location.hash = `#/settings/providers`)}>
             <Icon.Settings className="size-3" /> {msg("AI settings")}
+          </Button>
+        )}
+        {!busy && onContinue && (
+          // v0.7.8: finish a cut reply (output limit, lost connection) instead of writing it all again
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={onContinue}
+            title={msg("Asks the model for the rest of this reply; only the new words are billed")}
+          >
+            <Icon.FastForward className="size-3" /> {msg("Continue the reply")}
           </Button>
         )}
         {!busy && (
@@ -274,6 +285,8 @@ export function MessageItem({
   busy,
   onChanged,
   onRegenerate,
+  onContinue,
+  isLast,
   onBranch,
   onSelectAlt,
   highlight,
@@ -485,7 +498,16 @@ export function MessageItem({
         <InfoTable storyId={storyId} messageId={e.id} info={de.info_table} busy={busy} onChanged={onChanged} />
       )}
       {!se && (ae !== `complete` || fe) && ae !== `streaming` && (
-        <GenerationNotice status={ae} error={fe} cost={pe} busy={busy} onRetry={() => onRegenerate(e.id)} />
+        <GenerationNotice
+          status={ae}
+          error={fe}
+          cost={pe}
+          busy={busy}
+          onRetry={() => onRegenerate(e.id)}
+          onContinue={
+            onContinue && isLast && ae === `partial` && e.role === `assistant` && oe?.trim() ? () => onContinue(e.id) : undefined
+          }
+        />
       )}
       <div className={cn(`sc-msg-meta mt-1 flex min-h-6 items-center gap-1 text-[11px] text-faint`, se && `justify-end`)}>
         {ve && ve.ids.length > 1 && (

@@ -359,6 +359,8 @@ export function StoryPage({ storyId }) {
             toast(msg("Created a new branch; the previous continuation is kept in the branch menu."), `info`);
         })
         .catch(() => {}),
+    // v0.7.8: the rest of a reply that was cut off, written after the text already kept
+    continueReply = (t) => de.run(() => apiPost(`/stories/${storyId}/messages/${t}/continue`)).catch(() => {}),
     ve = async (t) => {
       try {
         (await apiPost(`/stories/${storyId}/messages/${t}/branch`),
@@ -505,6 +507,8 @@ export function StoryPage({ storyId }) {
                   busy={de.generating}
                   onChanged={() => invalidateStory(storyId)}
                   onRegenerate={_e}
+                  onContinue={continueReply}
+                  isLast={t.id === be[be.length - 1]?.id}
                   onBranch={ve}
                   onSelectAlt={ye}
                   highlight={ae === t.id}

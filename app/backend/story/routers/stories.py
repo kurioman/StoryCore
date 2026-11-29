@@ -535,6 +535,11 @@ def regenerate(sid: str, mid: str, ctx: AppContext = Depends(get_ctx), db: Sessi
     return turns.regenerate(ctx, db, sid, mid)  # reconciles relationships before the new reply starts
 
 
+@router.post("/stories/{sid}/messages/{mid}/continue")
+def continue_reply(sid: str, mid: str, ctx: AppContext = Depends(get_ctx), db: Session = Depends(get_db)) -> dict[str, Any]:
+    return turns.resume(ctx, db, sid, mid)  # v0.7.8: finish a reply that was cut off, without writing it again
+
+
 @router.post("/stories/{sid}/messages/{mid}/select")
 def select_alt(sid: str, mid: str, db: Session = Depends(get_db)) -> dict[str, Any]:
     turns.select_alternative(db, sid, mid)
