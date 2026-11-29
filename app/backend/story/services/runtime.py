@@ -43,14 +43,22 @@ def story_params(profile_params: dict[str, Any] | None, story: Story, hosted: bo
     params = dict(profile_params or {})
     window = effective_window(context_limit, params)
     limit = (story.settings_json or {}).get("max_tokens")
-    if limit and (hosted or (window or 0) >= settings_service.ROOMY_LOCAL_WINDOW):
+    if hosted:
+        # v0.7.8 (Kurio's phone test): on a hosted model the higher of the profile's and the story's limit wins. The story's
+        # limit (3,000 by default before) used to override a profile set to 30,000, and hidden reasoning shares that budget.
+        own = int(params.get("max_tokens") or 0)
+        if limit or own:
+            params["max_tokens"] = max(int(limit or 0), own)
+    elif limit and (window or 0) >= settings_service.ROOMY_LOCAL_WINDOW:
         params["max_tokens"] = limit
     if window and int(params.get("max_tokens") or 0) > window // 2:
         params["max_tokens"] = window // 2
     # v0.6 (phase 9): a reply may not run far past its target length. Long free runs are where small models loop
     # (one 740-token reply told the same scene twice). A reply cut by this ceiling is trimmed to its last sentence.
-    cap = length_cap((story.settings_json or {}).get("output_length"),
-                     words=settings_service.preset_in_words((story.settings_json or {}).get("preset_id")))
+    # v0.7.8: local models only. On hosted models the target length stays a prompt instruction: the ceiling cut DeepSeek
+    # replies at 590 tokens (440 + the info block), all of it spent on hidden reasoning when thinking was on.
+    cap = None if hosted else length_cap((story.settings_json or {}).get("output_length"),
+                                         words=settings_service.preset_in_words((story.settings_json or {}).get("preset_id")))
     if cap and int(params.get("max_tokens") or cap + 1) > cap:
         params["max_tokens"] = cap
     if not hosted and "repeat_penalty" not in params:

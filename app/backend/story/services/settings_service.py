@@ -12,6 +12,9 @@ from ..models import AppSetting
 # length below is what shapes a reply. Local models keep LOCAL_MAX_OUTPUT_TOKENS: on them it comes out of a small context window.
 DEFAULT_OUTPUT_LENGTH = "medium (3–4 paragraphs)"
 DEFAULT_MAX_OUTPUT_TOKENS = 3000
+# v0.7.8: hosted models (and new stories) get a high ceiling: they are billed for what they write, not for the ceiling,
+# and a reply cut short costs a retry
+HOSTED_MAX_OUTPUT_TOKENS = 30000
 LOCAL_MAX_OUTPUT_TOKENS = 1024
 # v1.6.4: from this window a local model can afford the full ceiling; below it (or unknown) 3,000 would come out of the story
 ROOMY_LOCAL_WINDOW = 16384

@@ -231,7 +231,8 @@ def create_profile(body: ProfileIn, ctx: AppContext = Depends(get_ctx), db: Sess
     hosted = ctx.adapter_for(p).is_cloud
     window = effective_window(body.context_limit, gen)
     roomy = hosted or (window or 0) >= settings_service.ROOMY_LOCAL_WINDOW
-    gen.setdefault("max_tokens", settings_service.DEFAULT_MAX_OUTPUT_TOKENS if roomy else settings_service.LOCAL_MAX_OUTPUT_TOKENS)
+    gen.setdefault("max_tokens", settings_service.HOSTED_MAX_OUTPUT_TOKENS if hosted else
+                   settings_service.DEFAULT_MAX_OUTPUT_TOKENS if roomy else settings_service.LOCAL_MAX_OUTPUT_TOKENS)
     if p.provider_type != "openai":
         gen.setdefault("temperature", 0.8)
     m = ModelProfile(provider_id=p.id, model_id=body.model_id.strip(), display_name=body.display_name or body.model_id.strip(),

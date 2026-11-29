@@ -31,7 +31,7 @@ var WIZARD_STEPS = () => ([
     msg("Review", {}),
   ]),
   WIZARD_A = `medium (3–4 paragraphs)`,
-  WIZARD_B = 3e3;
+  WIZARD_B = 3e4;
 
 export function NewStoryWizard() {
   let worlds = useWorlds(),

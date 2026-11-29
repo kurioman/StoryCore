@@ -62,7 +62,7 @@ class StoryCreate(BaseModel):
     tone: Optional[str] = None
     pacing: Optional[str] = None
     output_length: Optional[str] = settings_service.DEFAULT_OUTPUT_LENGTH  # "" = the model's own default
-    max_tokens: Optional[int] = settings_service.DEFAULT_MAX_OUTPUT_TOKENS  # None = the model profile's own limit
+    max_tokens: Optional[int] = settings_service.HOSTED_MAX_OUTPUT_TOKENS  # None = the model profile's own limit
     agency_policy: Optional[str] = None  # optional extra text; the built-in player-agency rules always apply
     content_prefs: dict[str, Any] = Field(default_factory=dict)
     model_profile_id: Optional[str] = None

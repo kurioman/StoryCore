@@ -64,6 +64,9 @@ class ParamsTest(unittest.TestCase):
         self.assertEqual(local["repeat_penalty"], 1.08)
         hosted = story_params({}, S(), hosted=True, context_limit=None)
         self.assertNotIn("repeat_penalty", hosted)
+        # v0.7.8: on hosted models the target length is no ceiling, and the profile's higher limit wins over the story's
+        self.assertEqual(hosted["max_tokens"], 8000)
+        self.assertEqual(story_params({"max_tokens": 30000}, S(), hosted=True, context_limit=1048576)["max_tokens"], 30000)
 
     def test_lm_studio_gets_repeat_penalty_by_its_own_name(self):
         from story.providers.adapters import OpenAICompatAdapter
