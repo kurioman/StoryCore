@@ -639,7 +639,7 @@ function PlayerCardDialog({ s, onClose, onSave }) {
   );
 }
 
-function ProposalsSection({ storyId }) {
+export function ProposalsSection({ storyId }) {
   let invalidateStory = useInvalidateStory(),
     { toast } = useUi(),
     query = useQuery({

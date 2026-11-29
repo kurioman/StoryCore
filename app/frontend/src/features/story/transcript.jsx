@@ -12,6 +12,7 @@ import { StoryMarkdown } from "@/features/story/prose";
 import { cn, timeAgo } from "@/lib/util";
 import { sceneKeys } from "@/features/story/api";
 import { usePhoneLayout } from "@/lib/layout";
+import { ProposalsSection } from "@/features/story/panels/StatusPanel";
 import { friendlyError, TechnicalDetails } from "@/lib/errors";
 
 // v0.7.7 "clear errors": a stopped, incomplete or failed reply, said in plain words with the button that helps
@@ -1201,7 +1202,7 @@ export function TurnAnalysisBar({ storyId, scene, busy, onAct, onSuggest }) {
           )}
         </div>
       )}
-      <RelationshipChanges changes={scene.relationship_changes} mode={scene.settings.relationship_mode} />
+      <RelationshipChanges storyId={storyId} changes={scene.relationship_changes} mode={scene.settings.relationship_mode} />
       <div className="flex flex-wrap items-center gap-1.5">
         <Button
           type="button"
@@ -1238,7 +1239,8 @@ export function TurnAnalysisBar({ storyId, scene, busy, onAct, onSuggest }) {
 var signed = (e) => (e > 0 ? `+${e}` : String(e)),
   capitalize = (e) => e.charAt(0).toUpperCase() + e.slice(1);
 
-function RelationshipChanges({ changes, mode }) {
+function RelationshipChanges({ storyId, changes, mode }) {
+  let [reviewing, setReviewing] = React.useState(false);
   if (!changes.length) return null;
   let n = changes.some((e) => e.impact === `major` || e.status === `proposed`),
     r = mode === `review` && changes.some((e) => e.status === `proposed`);
@@ -1263,9 +1265,17 @@ function RelationshipChanges({ changes, mode }) {
             {": "}
             {capitalize(e.dimension)} {signed(e.delta)}
             {e.status === `proposed` && (
-              <Badge tone="accent" className="ml-1">
-                {msg("awaiting your review")}
-              </Badge>
+              // v0.7.8 (Kurio's test: "awaiting your review" said nothing about what to do): it opens the changes to review
+              <button
+                type="button"
+                onClick={() => setReviewing(true)}
+                title={msg("Accept or reject this change")}
+                className="ml-1 inline-flex cursor-pointer items-center gap-1 rounded-full underline-offset-2 hover:underline"
+              >
+                <Badge tone="accent">
+                  {msg("awaiting your review")} <Icon.ChevronRight className="size-3" />
+                </Badge>
+              </button>
             )}
             {e.evidence && (
               <span className="text-faint">
@@ -1282,6 +1292,17 @@ function RelationshipChanges({ changes, mode }) {
             "“Review every change” is on, so nothing is applied automatically. Accept these in the review queue, or switch to Automatic (conservative) in Settings → Memory capture → Relationship changes.",
           )}
         </p>
+      )}
+      {reviewing && (
+        <Modal
+          open
+          onOpenChange={(o) => !o && setReviewing(false)}
+          title={msg("Changes to review")}
+          description={msg("Accept a change to apply it, or reject it. Nothing waiting here changes the story on its own.")}
+          size="md"
+        >
+          <ProposalsSection storyId={storyId} />
+        </Modal>
       )}
     </div>
   );
