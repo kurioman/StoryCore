@@ -241,10 +241,16 @@ function StoryRow({ s: story, active }) {
         if (t === `delete`) return apiDelete(`/stories/${story.id}?confirm=true`);
       },
       onSuccess: (i, a) => {
+        if (a === `delete`) {
+          // v0.7.8: off the list at once (library, sidebar, welcome screen), and nothing asks for it again
+          queryClient.setQueryData(queryKeys.stories, (old) => (Array.isArray(old) ? old.filter((x) => x.id !== story.id) : old));
+          queryClient.removeQueries({ queryKey: queryKeys.story(story.id) });
+        }
         (refreshStories(),
-          queryClient.invalidateQueries({
-            queryKey: queryKeys.story(story.id),
-          }),
+          a !== `delete` &&
+            queryClient.invalidateQueries({
+              queryKey: queryKeys.story(story.id),
+            }),
           a === `duplicate` && toast(msg("Story duplicated")),
           a === `delete` &&
             (toast(msg("Story deleted. A recovery package was saved in data/backups/deleted_stories.")),

@@ -200,6 +200,9 @@ def delete_story(sid: str, confirm: bool = False, ctx: AppContext = Depends(get_
         for r in db.scalars(select(model).where(model.story_id == sid)):
             db.delete(r)
     db.delete(s)
+    # v0.7.8 (Kurio's test: a deleted story stayed in the list until a restart): saved before the answer leaves, so the
+    # list the screen asks for right after can no longer see it
+    db.commit()
     return {"ok": True, "recovery_package": str(pkg)}
 
 
