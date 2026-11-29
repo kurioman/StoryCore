@@ -745,7 +745,15 @@ function AutoScroll({ children, messages, ready }) {
     let before = count.current,
       now = messages.length;
     count.current = now;
-    if (before === null) return (follow.current && toBottom(), void i(true)); // the story just loaded
+    if (before === null) {
+      // the story just loaded. v0.7.8 (Kurio's phone test): a story that has only its opening (a prewritten one is there
+      // at once) starts at the top of the text, not at its end; otherwise the end of the story is shown
+      if (now > 0 && !messages.some((m) => m.role === `user`)) {
+        follow.current = false;
+        n.current && (n.current.scrollTop = 0);
+      } else follow.current && toBottom();
+      return void i(true);
+    }
     if (now <= before) return;
     follow.current = false;
     // a new message: put the player's latest message at the top (it is at most 2 messages from the end), else the
